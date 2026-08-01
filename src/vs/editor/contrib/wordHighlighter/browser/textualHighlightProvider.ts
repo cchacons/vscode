@@ -12,6 +12,8 @@ import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { ResourceMap } from '../../../../base/common/map.js';
 import { LanguageFilter } from '../../../common/languageSelector.js';
+import { getStandardTokenTypeAtPosition } from '../../../common/tokens/lineTokens.js';
+import { StandardTokenType } from '../../../common/encodedTokenAttributes.js';
 
 
 class TextualDocumentHighlightProvider implements DocumentHighlightProvider, MultiDocumentHighlightProvider {
@@ -19,6 +21,10 @@ class TextualDocumentHighlightProvider implements DocumentHighlightProvider, Mul
 	selector: LanguageFilter = { language: '*' };
 
 	provideDocumentHighlights(model: ITextModel, position: Position, token: CancellationToken): ProviderResult<DocumentHighlight[]> {
+		if (model.isDisposed() || getStandardTokenTypeAtPosition(model, position) !== StandardTokenType.Other) {
+			return;
+		}
+
 		const result: DocumentHighlight[] = [];
 
 		const word = model.getWordAtPosition({
@@ -30,10 +36,6 @@ class TextualDocumentHighlightProvider implements DocumentHighlightProvider, Mul
 			return Promise.resolve(result);
 		}
 
-		if (model.isDisposed()) {
-			return;
-		}
-
 		const matches = model.findMatches(word.word, true, false, true, USUAL_WORD_SEPARATORS, false);
 		return matches.map(m => ({
 			range: m.range,
@@ -42,6 +44,9 @@ class TextualDocumentHighlightProvider implements DocumentHighlightProvider, Mul
 	}
 
 	provideMultiDocumentHighlights(primaryModel: ITextModel, position: Position, otherModels: ITextModel[], token: CancellationToken): ProviderResult<ResourceMap<DocumentHighlight[]>> {
+		if (primaryModel.isDisposed() || getStandardTokenTypeAtPosition(primaryModel, position) !== StandardTokenType.Other) {
+			return;
+		}
 
 		const result = new ResourceMap<DocumentHighlight[]>();
 
